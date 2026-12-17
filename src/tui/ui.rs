@@ -220,8 +220,14 @@ fn draw_detail(frame: &mut Frame, app: &mut App, area: Rect) {
         tz.push_str(" · ▦ ");
         tz.push_str(&fl!(LOADER, "pixel-tag"));
     }
+    let rising = crate::astro::rising(&p)
+        .map(|r| {
+            let label = fl!(LOADER, "rising-label");
+            format!(" · {label} {} {}", r.symbol(), r.label())
+        })
+        .unwrap_or_default();
     let mut bday = Line::from(format!(
-        "{} {} · {}",
+        "{} {}{rising} · {}",
         z.symbol(),
         z.label(),
         format_birthday(days)
@@ -355,6 +361,8 @@ fn field_label(key: &str) -> String {
         "field-date" => fl!(LOADER, "field-date"),
         "field-time" => fl!(LOADER, "field-time"),
         "field-tz" => fl!(LOADER, "field-tz"),
+        "field-place" => fl!(LOADER, "field-place"),
+        "field-hide-rising" => fl!(LOADER, "field-hide-rising"),
         "field-pixel" => fl!(LOADER, "field-pixel"),
         _ => fl!(LOADER, "field-avatar"),
     }

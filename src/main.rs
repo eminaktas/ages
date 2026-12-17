@@ -1,4 +1,5 @@
 mod age;
+mod astro;
 mod avatar;
 mod cli;
 mod commands;

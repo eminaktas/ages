@@ -9,6 +9,7 @@ pub enum DateError {
     BadDate(String),
     BadTime(String),
     BadTz(String),
+    BadPlace(String),
 }
 
 impl fmt::Display for DateError {
@@ -17,6 +18,9 @@ impl fmt::Display for DateError {
             DateError::BadDate(v) => fl!(crate::i18n::LOADER, "error-bad-date", value = v.as_str()),
             DateError::BadTime(v) => fl!(crate::i18n::LOADER, "error-bad-time", value = v.as_str()),
             DateError::BadTz(v) => fl!(crate::i18n::LOADER, "error-bad-tz", value = v.as_str()),
+            DateError::BadPlace(v) => {
+                fl!(crate::i18n::LOADER, "error-bad-place", value = v.as_str())
+            }
         };
         f.write_str(&s)
     }
@@ -39,6 +43,20 @@ pub fn parse_time(s: &str) -> Result<NaiveTime, DateError> {
 pub fn parse_tz(s: &str) -> Result<Tz, DateError> {
     let s = s.trim();
     s.parse::<Tz>().map_err(|_| DateError::BadTz(s.to_string()))
+}
+
+/// `LAT,LON` in decimal degrees (north and east positive), e.g. `41.01,28.97`.
+pub fn parse_place(s: &str) -> Result<[f64; 2], DateError> {
+    let s = s.trim();
+    let bad = || DateError::BadPlace(s.to_string());
+    let (lat, lon) = s.split_once(',').ok_or_else(bad)?;
+    let lat: f64 = lat.trim().parse().map_err(|_| bad())?;
+    let lon: f64 = lon.trim().parse().map_err(|_| bad())?;
+    if (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon) {
+        Ok([lat, lon])
+    } else {
+        Err(bad())
+    }
 }
 
 #[cfg(test)]
@@ -91,6 +109,14 @@ mod tests {
     #[test]
     fn tz_bad() {
         assert!(matches!(parse_tz("Mars/Olympus"), Err(DateError::BadTz(_))));
+    }
+    #[test]
+    fn place_parses_and_validates() {
+        assert_eq!(parse_place(" 41.01, 28.97 ").unwrap(), [41.01, 28.97]);
+        assert_eq!(parse_place("-33.9,151.2").unwrap(), [-33.9, 151.2]);
+        for bad in ["41.01", "91,0", "0,181", "a,b", "NaN,0", ""] {
+            assert!(parse_place(bad).is_err(), "{bad}");
+        }
     }
     #[test]
     fn bad_date_message_is_localized() {

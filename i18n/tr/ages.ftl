@@ -9,6 +9,7 @@ col-alias = takma ad
 col-name = ad
 col-age = yaş
 col-zodiac = burç
+col-rising = yükselen
 col-birthday = doğum günü
 
 age-short = { $years }y { $months }a
@@ -63,6 +64,11 @@ tui-remove-avatar-body = { $alias } avatarı kaldırılsın mı?
 field-avatar-kept = (mevcut avatar korunur; kaldırmak için listede x)
 pixel-tag = pixel art
 field-pixel = avatar pixel art olsun mu? (e/h veya kare sayısı, örn. 48)
+rising-label = yükselen
+field-place = doğum yeri (ENLEM,BOYLAM, isteğe bağlı; varsayılan: saat diliminin ana şehri)
+field-hide-rising = yükselen gizlensin mi? (e/h, örn. doğum saati tahminiyse)
+answer-yes = e
+error-bad-yes-no = "{ $value }" e ya da h değil.
 error-bad-pixel = "{ $value }" geçerli bir pixel art seçimi değil. e, h veya 2-256 arası kare sayısı kullan.
 
 error-bad-alias = "{ $alias }" takma adı geçersiz: boş olamaz, / veya \ içeremez, 64 karakteri geçemez.
@@ -71,6 +77,7 @@ error-unknown-alias = "{ $alias }" adlı kişi yok.
 error-empty-name = Ad zorunlu.
 error-bad-date = "{ $value }" bir tarih değil. YYYY-AA-GG veya GG.AA.YYYY kullan.
 error-bad-time = "{ $value }" bir saat değil. SS:DD kullan.
+error-bad-place = "{ $value }" geçerli bir yer değil. ENLEM,BOYLAM ondalık derece kullan, örn. 41.01,28.97.
 error-bad-tz = "{ $value }" bilinen bir saat dilimi değil (örn. Europe/Istanbul).
 error-bad-image = "{ $path }" resim olarak okunamadı.
 error-store-parse = { $path } okunamadı: { $reason }

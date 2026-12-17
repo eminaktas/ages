@@ -9,6 +9,7 @@ col-alias = alias
 col-name = name
 col-age = age
 col-zodiac = zodiac
+col-rising = rising
 col-birthday = birthday
 
 age-short = { $years }y { $months }m
@@ -66,6 +67,11 @@ tui-remove-avatar-body = Remove the avatar of { $alias }?
 field-avatar-kept = (current avatar is kept; press x in the list to remove it)
 pixel-tag = pixel art
 field-pixel = store avatar as pixel art? (y/n or grid size, e.g. 48)
+rising-label = rising
+field-place = birth place (LAT,LON, optional; default: the timezone's main city)
+field-hide-rising = hide rising sign? (y/n, e.g. if the birth time is a guess)
+answer-yes = y
+error-bad-yes-no = "{ $value }" is not y or n.
 error-bad-pixel = "{ $value }" is not a pixel-art choice. Use y, n or a grid size from 2 to 256.
 
 error-bad-alias = Alias "{ $alias }" is invalid: it cannot be blank, contain / or \, or exceed 64 characters.
@@ -74,6 +80,7 @@ error-unknown-alias = No person with alias "{ $alias }".
 error-empty-name = First name is required.
 error-bad-date = "{ $value }" is not a date. Use YYYY-MM-DD or DD.MM.YYYY.
 error-bad-time = "{ $value }" is not a time. Use HH:MM.
+error-bad-place = "{ $value }" is not a place. Use LAT,LON in decimal degrees, e.g. 41.01,28.97.
 error-bad-tz = "{ $value }" is not a known timezone (e.g. Europe/Istanbul).
 error-bad-image = Could not read "{ $path }" as an image.
 error-store-parse = Could not parse { $path }: { $reason }

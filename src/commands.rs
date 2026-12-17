@@ -6,7 +6,7 @@ use i18n_embed_fl::fl;
 
 use crate::age::sort_people;
 use crate::cli::{Cli, Command};
-use crate::dates::{parse_date, parse_time, parse_tz};
+use crate::dates::{parse_date, parse_place, parse_time, parse_tz};
 use crate::model::{AgeView, Person, SortKey};
 use crate::output::{render_json, render_table, rows};
 use crate::store::{Store, StoreError};
@@ -19,10 +19,12 @@ pub fn build_person(
     birth: &str,
     time: Option<&str>,
     tz: Option<&str>,
+    place: Option<&str>,
 ) -> Result<Person> {
     let date = parse_date(birth)?;
     let t = time.map(parse_time).transpose()?;
     let tz = tz.map(parse_tz).transpose()?;
+    let place = place.map(parse_place).transpose()?;
     Ok(Person {
         alias: alias.to_string(),
         first_name: name.to_string(),
@@ -30,6 +32,8 @@ pub fn build_person(
         birth: date.and_time(t.unwrap_or_default()),
         has_time: t.is_some(),
         tz,
+        place,
+        hide_rising: false,
         avatar: false,
         pixel: false,
     })
@@ -93,18 +97,22 @@ pub fn run(cli: Cli) -> Result<()> {
             birth,
             time,
             tz,
+            place,
+            no_rising,
             avatar: img,
             pixel,
         }) => {
             let alias = alias.trim().to_string();
-            let p = build_person(
+            let mut p = build_person(
                 &alias,
                 &name,
                 surname.as_deref(),
                 &birth,
                 time.as_deref(),
                 tz.as_deref(),
+                place.as_deref(),
             )?;
+            p.hide_rising = no_rising;
             // `add` validates the alias and rejects duplicates before any file is written.
             store.add(p)?;
             if let Some(src) = img {
@@ -124,6 +132,9 @@ pub fn run(cli: Cli) -> Result<()> {
             birth,
             time,
             tz,
+            place,
+            no_rising,
+            rising,
             avatar: img,
             no_avatar,
             pixel,
@@ -140,6 +151,11 @@ pub fn run(cli: Cli) -> Result<()> {
                 None => None,
                 Some("") => Some(None),
                 Some(z) => Some(Some(parse_tz(z)?)),
+            };
+            let new_place = match place.as_deref().map(str::trim) {
+                None => None,
+                Some("") => Some(None),
+                Some(s) => Some(Some(parse_place(s)?)),
             };
             if let Some(new_alias) = &rename {
                 crate::model::validate_alias(new_alias)?;
@@ -175,6 +191,12 @@ pub fn run(cli: Cli) -> Result<()> {
             }
             if let Some(z) = new_tz {
                 p.tz = z;
+            }
+            if let Some(pl) = new_place {
+                p.place = pl;
+            }
+            if no_rising || rising {
+                p.hide_rising = no_rising;
             }
             if no_avatar {
                 let _ = std::fs::remove_file(&avatar_path);

@@ -318,6 +318,8 @@ pub(crate) mod test_support {
                 .unwrap(),
             has_time: true,
             tz: Some(chrono_tz::Europe::Istanbul),
+            place: None,
+            hide_rising: false,
             avatar: false,
             pixel: false,
         }

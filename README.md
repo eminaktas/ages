@@ -4,10 +4,10 @@ Show how old the people you care about are — live, in your terminal, with thei
 
 ```bash
 $ ages list
-alias  name               age                  zodiac      birthday
-nana   Beatrix Lindqvist  81y 2m 19d 06:41:07  ♉ Taurus    birthday in 283 days
-bro    Rafael Okonkwo     34y 0m 0d            ♎ Libra     🎂 birthday today
-kiddo  Hana Petrova       2y 7m 12d            ♒ Aquarius  birthday in 199 days
+alias  name               age                  zodiac      rising   birthday
+nana   Beatrix Lindqvist  81y 2m 19d 06:41:07  ♉ Taurus    ♌ Leo    birthday in 283 days
+bro    Rafael Okonkwo     34y 0m 0d            ♎ Libra              🎂 birthday today
+kiddo  Hana Petrova       2y 7m 12d            ♒ Aquarius           birthday in 199 days
 ```
 
 Run `ages` in a terminal and you get an interactive view: the list on top, the selected person's
@@ -118,8 +118,10 @@ the alias doubles as the avatar file name. Quote aliases with spaces on the comm
 ages                          TUI in a terminal, table in a pipe
 ages list [--json] [--sort age|alias|birthday] [--view calendar|years|months|weeks|days|hours]
 ages add <alias> --name <first> [--surname <last>] --birth <date>
-         [--time HH:MM] [--tz <IANA>] [--avatar <image> [--pixel [GRID]]]
+         [--time HH:MM] [--tz <IANA>] [--place LAT,LON] [--no-rising]
+         [--avatar <image> [--pixel [GRID]]]
 ages edit <alias> [--name ..] [--surname ..] [--birth ..] [--time ..] [--tz ..]
+         [--place LAT,LON] [--rising | --no-rising]
          [--avatar <image> [--pixel [GRID]]] [--no-avatar] [--rename <alias>]
 ages remove <alias> [-y]
 ages tui
@@ -171,6 +173,24 @@ hard-edged 256×256 PNG. Nothing is recomputed at render time, so the TUI is as 
 In the TUI form the last field asks `pixel art? (y/n or grid size)`. `people.toml` records
 `pixel = true` so the viewer keeps the edges crisp. The conversion lives in the small
 [`pixelart`](crates/pixelart) crate in this repo (built on `image` + `color_quant`).
+
+## Rising sign
+
+Everyone with a birth time gets a rising sign (ascendant) next to their zodiac sign. It needs the
+birth place: pass `--place LAT,LON` (decimal degrees, north and east positive). Without it the
+main city of the person's `--tz` is used (from tzdb, e.g. `Europe/Istanbul` is Istanbul), which
+is close enough unless they were born far from that city. No birth time, or neither a place nor
+a timezone: no rising sign.
+
+```bash
+ages edit dad --place 39.93,32.85     # born in Ankara
+ages edit dad --place ""              # back to the timezone's city
+ages edit mom --no-rising             # birth time is only a guess: hide it
+ages edit mom --rising                # show it again
+```
+
+In the TUI form these are the `birth place` and `hide rising sign?` fields. `people.toml`
+stores them as `place = [lat, lon]` and `hide_rising = true`.
 
 ## Data
 

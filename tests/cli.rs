@@ -43,6 +43,9 @@ fn add_list_edit_remove_flow() {
     assert_eq!(v[0]["alias"], "anne");
     assert!(v[0]["age"]["years"].as_u64().unwrap() >= 61);
     assert_eq!(v[0]["zodiac"], "pisces");
+    // 04:30 in Istanbul is before sunrise, so the sign before the sun sign is rising.
+    assert_eq!(v[0]["rising"], "aquarius");
+    assert!(v[1]["rising"].is_null(), "no birth time, no rising sign");
     assert_eq!(v[0]["tz"], "Europe/Istanbul");
     assert!(v[1]["age"].get("hours").is_none());
     assert!(v[1]["next_birthday_in_days"].is_number());
@@ -375,4 +378,49 @@ fn pixel_avatar_is_stored_pixelated() {
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(v[0]["pixel"], false);
     assert!(v[0]["avatar"].is_null());
+}
+
+#[test]
+fn rising_sign_place_and_toggle() {
+    let d = tempfile::tempdir().unwrap();
+    let rising = |d: &std::path::Path| {
+        let out = ages(d).args(["list", "--json"]).output().unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        v[0]["rising"].clone()
+    };
+    ages(d.path())
+        .args([
+            "add",
+            "x",
+            "--name",
+            "X",
+            "--birth",
+            "1965-03-14",
+            "--time",
+            "04:30",
+        ])
+        .args(["--tz", "Europe/Istanbul", "--no-rising"])
+        .assert()
+        .success();
+    assert!(rising(d.path()).is_null());
+    ages(d.path())
+        .args(["edit", "x", "--rising"])
+        .assert()
+        .success();
+    assert_eq!(rising(d.path()), "aquarius");
+    // Same birth instant seen from Sydney: a different sign is on the horizon.
+    ages(d.path())
+        .args(["edit", "x", "--place", "-33.87,151.21"])
+        .assert()
+        .success();
+    assert_ne!(rising(d.path()), "aquarius");
+    ages(d.path())
+        .args(["edit", "x", "--place", "91,0"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("not a place"));
+    ages(d.path())
+        .args(["edit", "x", "--rising", "--no-rising"])
+        .assert()
+        .code(2);
 }

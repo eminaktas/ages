@@ -40,6 +40,12 @@ pub enum Command {
         time: Option<String>,
         #[arg(long)]
         tz: Option<String>,
+        /// Birth place as LAT,LON (e.g. 41.01,28.97); default: the timezone's main city.
+        #[arg(long, value_name = "LAT,LON", allow_hyphen_values = true)]
+        place: Option<String>,
+        /// Do not show the rising sign (e.g. the birth time is a guess).
+        #[arg(long)]
+        no_rising: bool,
         #[arg(long, value_name = "IMAGE")]
         avatar: Option<PathBuf>,
         /// Store the avatar as pixel art with a GRID×GRID mosaic (default 32).
@@ -58,6 +64,15 @@ pub enum Command {
         time: Option<String>,
         #[arg(long)]
         tz: Option<String>,
+        /// Birth place as LAT,LON; an empty value falls back to the timezone's main city.
+        #[arg(long, value_name = "LAT,LON", allow_hyphen_values = true)]
+        place: Option<String>,
+        /// Hide the rising sign.
+        #[arg(long)]
+        no_rising: bool,
+        /// Show the rising sign again.
+        #[arg(long, conflicts_with = "no_rising")]
+        rising: bool,
         #[arg(long, value_name = "IMAGE")]
         avatar: Option<PathBuf>,
         #[arg(long, conflicts_with = "avatar")]

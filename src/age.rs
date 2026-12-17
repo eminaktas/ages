@@ -37,6 +37,22 @@ pub enum Zodiac {
 }
 
 impl Zodiac {
+    /// Signs in ecliptic order, starting at 0° (Aries).
+    pub const ALL: [Zodiac; 12] = [
+        Zodiac::Aries,
+        Zodiac::Taurus,
+        Zodiac::Gemini,
+        Zodiac::Cancer,
+        Zodiac::Leo,
+        Zodiac::Virgo,
+        Zodiac::Libra,
+        Zodiac::Scorpio,
+        Zodiac::Sagittarius,
+        Zodiac::Capricorn,
+        Zodiac::Aquarius,
+        Zodiac::Pisces,
+    ];
+
     pub fn symbol(self) -> &'static str {
         match self {
             Zodiac::Aries => "♈",
@@ -282,6 +298,8 @@ mod tests {
                 .unwrap(),
             has_time: hm.is_some(),
             tz,
+            place: None,
+            hide_rising: false,
             avatar: false,
             pixel: false,
         }

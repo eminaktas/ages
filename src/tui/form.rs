@@ -10,14 +10,17 @@ use crate::model::{Person, validate_alias};
 use crate::store::{Store, StoreError};
 use crate::tui::app::{App, Mode};
 
-/// Field order: alias, first name, last name, date, time, tz, avatar path, pixel art.
-pub const FIELDS: [&str; 8] = [
+/// Field order: alias, first name, last name, date, time, tz, place, hide rising, avatar path,
+/// pixel art.
+pub const FIELDS: [&str; 10] = [
     "field-alias",
     "field-first-name",
     "field-last-name",
     "field-date",
     "field-time",
     "field-tz",
+    "field-place",
+    "field-hide-rising",
     "field-avatar",
     "field-pixel",
 ];
@@ -26,7 +29,7 @@ pub const FIELDS: [&str; 8] = [
 pub struct FormState {
     /// Alias of the person being edited; `None` when adding.
     pub editing: Option<String>,
-    pub fields: [String; 8],
+    pub fields: [String; 10],
     pub focus: usize,
     pub error: Option<String>,
     /// The person being edited already has a stored avatar (shown as a hint on the avatar field).
@@ -58,6 +61,14 @@ impl FormState {
                     String::new()
                 },
                 p.tz.map(|t| t.name().to_string()).unwrap_or_default(),
+                p.place
+                    .map(|[lat, lon]| format!("{lat},{lon}"))
+                    .unwrap_or_default(),
+                if p.hide_rising {
+                    fl!(LOADER, "answer-yes")
+                } else {
+                    String::new()
+                },
                 String::new(),
                 String::new(),
             ],
@@ -87,7 +98,18 @@ impl FormState {
 
     /// Validates every field against the store; the error string is already localized.
     pub fn validate(&self, store: &Store) -> Result<FormOutput, String> {
-        let [alias, first, last, date, time, tz, avatar, pixel] = &self.fields;
+        let [
+            alias,
+            first,
+            last,
+            date,
+            time,
+            tz,
+            place,
+            hide_rising,
+            avatar,
+            pixel,
+        ] = &self.fields;
         let alias = alias.trim();
         validate_alias(alias).map_err(|e| e.to_string())?;
         let is_self = self.editing.as_deref() == Some(alias);
@@ -104,8 +126,11 @@ impl FormState {
             date,
             Some(time.trim()).filter(|t| !t.is_empty()),
             Some(tz.trim()).filter(|t| !t.is_empty()),
+            Some(place.trim()).filter(|p| !p.is_empty()),
         )
         .map_err(|e| e.to_string())?;
+        person.hide_rising = parse_yes_no(hide_rising)
+            .ok_or_else(|| fl!(LOADER, "error-bad-yes-no", value = hide_rising.trim()))?;
         let avatar_src = Some(avatar.trim())
             .filter(|a| !a.is_empty())
             .map(PathBuf::from);
@@ -143,15 +168,24 @@ pub struct FormOutput {
 /// a number → that grid size. Anything else is an error.
 pub fn parse_pixel(s: &str) -> Result<Option<u32>, String> {
     let s = s.trim().to_lowercase();
-    match s.as_str() {
-        "" | "n" | "h" | "no" | "hayır" | "hayir" => Ok(None),
-        "y" | "e" | "yes" | "evet" => Ok(Some(crate::avatar::DEFAULT_PIXEL_GRID)),
-        _ => s
+    match parse_yes_no(&s) {
+        Some(false) => Ok(None),
+        Some(true) => Ok(Some(crate::avatar::DEFAULT_PIXEL_GRID)),
+        None => s
             .parse::<u32>()
             .ok()
             .filter(|g| (2..=256).contains(g))
             .map(Some)
             .ok_or_else(|| fl!(LOADER, "error-bad-pixel", value = s.as_str())),
+    }
+}
+
+/// Empty or no (`n`, `h`, `no`, `hayır`) → false; yes (`y`, `e`, `yes`, `evet`) → true.
+pub fn parse_yes_no(s: &str) -> Option<bool> {
+    match s.trim().to_lowercase().as_str() {
+        "" | "n" | "h" | "no" | "hayır" | "hayir" => Some(false),
+        "y" | "e" | "yes" | "evet" => Some(true),
+        _ => None,
     }
 }
 
@@ -271,7 +305,7 @@ mod tests {
         tab(&mut app);
         tab(&mut app);
         type_str(&mut app, "2000-01-01");
-        for _ in 0..3 {
+        for _ in 0..5 {
             tab(&mut app);
         }
         type_str(&mut app, "/definitely/missing.png");
@@ -291,7 +325,7 @@ mod tests {
             key(&mut app, KeyCode::Backspace);
         }
         type_str(&mut app, "mom");
-        for _ in 0..6 {
+        for _ in 0..8 {
             tab(&mut app);
         }
         type_str(&mut app, txt.to_str().unwrap());
@@ -350,7 +384,7 @@ mod tests {
         tab(&mut app);
         tab(&mut app);
         type_str(&mut app, "1940-01-01");
-        for _ in 0..3 {
+        for _ in 0..5 {
             tab(&mut app);
         }
         type_str(&mut app, img.to_str().unwrap());
@@ -391,6 +425,34 @@ mod tests {
         key(&mut app, KeyCode::Enter);
         assert!(matches!(app.mode, Mode::List), "{:?}", form(&app).error);
         assert!(app.store.find("baba").unwrap().first_name.ends_with('X'));
+    }
+
+    #[test]
+    fn place_and_hide_rising_via_form() {
+        let (mut app, _d, _g) = app3();
+        app.begin_edit();
+        assert_eq!(form(&app).fields[6], "");
+        assert_eq!(form(&app).fields[7], "");
+        for _ in 0..6 {
+            tab(&mut app);
+        }
+        type_str(&mut app, "39.93,32.85");
+        tab(&mut app);
+        type_str(&mut app, "maybe");
+        key(&mut app, KeyCode::Enter);
+        assert!(form(&app).error.as_deref().unwrap().contains("maybe"));
+        for _ in 0..5 {
+            key(&mut app, KeyCode::Backspace);
+        }
+        type_str(&mut app, "y");
+        key(&mut app, KeyCode::Enter);
+        assert!(matches!(app.mode, Mode::List), "{:?}", form(&app).error);
+        let p = app.store.find("baba").unwrap();
+        assert_eq!(p.place, Some([39.93, 32.85]));
+        assert!(p.hide_rising);
+        app.begin_edit();
+        assert_eq!(form(&app).fields[6], "39.93,32.85");
+        assert_eq!(form(&app).fields[7], "y");
     }
 
     #[test]

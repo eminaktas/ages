@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::store::StoreError;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Person {
     pub alias: String,
     pub first_name: String,
@@ -15,6 +15,12 @@ pub struct Person {
     pub has_time: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tz: Option<Tz>,
+    /// Birth place as [latitude, longitude]; when unset the timezone's main city is used.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<[f64; 2]>,
+    /// Hide the rising sign, e.g. when the birth time is only a guess.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hide_rising: bool,
     #[serde(default)]
     pub avatar: bool,
     /// Render the avatar as chunky pixel art instead of a smooth photo.
@@ -92,7 +98,7 @@ pub struct Settings {
     pub age_view: AgeView,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct StoreFile {
     #[serde(default)]
     pub settings: Settings,
@@ -136,6 +142,8 @@ mod tests {
                 .unwrap(),
             has_time: false,
             tz: None,
+            place: None,
+            hide_rising: false,
             avatar: false,
             pixel: false,
         }

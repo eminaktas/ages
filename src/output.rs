@@ -4,6 +4,7 @@ use serde::Serialize;
 use unicode_width::UnicodeWidthChar;
 
 use crate::age::{AgeBreakdown, age_at, elapsed, next_birthday_days, zodiac};
+use crate::astro::rising;
 use crate::model::{AgeView, Person, SortKey};
 use crate::store::Store;
 
@@ -12,6 +13,7 @@ pub struct Row {
     pub name: String,
     pub age: String,
     pub zodiac: String,
+    pub rising: String,
     pub birthday: String,
     pub today: bool,
 }
@@ -118,6 +120,9 @@ pub fn rows(people: &[Person], now: DateTime<Utc>, view: AgeView) -> Vec<Row> {
                 name: p.full_name(),
                 age: format_age_view(p, now, view),
                 zodiac: format!("{} {}", z.symbol(), z.label()),
+                rising: rising(p)
+                    .map(|r| format!("{} {}", r.symbol(), r.label()))
+                    .unwrap_or_default(),
                 birthday: format_birthday(days),
                 today: days == 0,
             }
@@ -149,9 +154,10 @@ pub fn render_table(rows: &[Row]) -> String {
         fl!(l, "col-name"),
         fl!(l, "col-age"),
         fl!(l, "col-zodiac"),
+        fl!(l, "col-rising"),
         fl!(l, "col-birthday"),
     ];
-    let cells: Vec<[String; 5]> = rows
+    let cells: Vec<[String; 6]> = rows
         .iter()
         .map(|r| {
             let bday = if r.today {
@@ -164,6 +170,7 @@ pub fn render_table(rows: &[Row]) -> String {
                 r.name.clone(),
                 r.age.clone(),
                 r.zodiac.clone(),
+                r.rising.clone(),
                 bday,
             ]
         })
@@ -174,10 +181,10 @@ pub fn render_table(rows: &[Row]) -> String {
             widths[i] = widths[i].max(display_width(v));
         }
     }
-    let line = |c: &[String; 5]| {
+    let line = |c: &[String; 6]| {
         c.iter()
             .enumerate()
-            .map(|(i, v)| if i == 4 { v.clone() } else { pad(v, widths[i]) })
+            .map(|(i, v)| if i == 5 { v.clone() } else { pad(v, widths[i]) })
             .collect::<Vec<_>>()
             .join("  ")
             .trim_end()
@@ -196,10 +203,12 @@ struct JsonPerson<'a> {
     birth: String,
     has_time: bool,
     tz: Option<String>,
+    place: Option<[f64; 2]>,
     avatar: Option<String>,
     pixel: bool,
     age: AgeBreakdown,
     zodiac: &'static str,
+    rising: Option<&'static str>,
     next_birthday_in_days: i64,
 }
 
@@ -213,12 +222,14 @@ pub fn render_json(people: &[Person], store: &Store, now: DateTime<Utc>) -> Stri
             birth: p.birth.format("%Y-%m-%dT%H:%M:%S").to_string(),
             has_time: p.has_time,
             tz: p.tz.map(|t| t.name().to_string()),
+            place: p.place,
             avatar: p
                 .avatar
                 .then(|| store.avatar_path(&p.alias).display().to_string()),
             pixel: p.pixel,
             age: age_at(p, now),
             zodiac: zodiac(p.birth.date()).key(),
+            rising: rising(p).map(|r| r.key()),
             next_birthday_in_days: next_birthday_days(p, now),
         })
         .collect();
@@ -265,6 +276,8 @@ mod tests {
                 .unwrap(),
             has_time: true,
             tz: Some(chrono_tz::Tz::UTC),
+            place: None,
+            hide_rising: false,
             avatar: false,
             pixel: false,
         };
@@ -306,6 +319,7 @@ mod tests {
                 name: "Ayşe Aktaş".into(),
                 age: "61y".into(),
                 zodiac: "♓ Pisces".into(),
+                rising: "♌ Leo".into(),
                 birthday: "birthday in 3 days".into(),
                 today: false,
             },
@@ -314,6 +328,7 @@ mod tests {
                 name: "Can".into(),
                 age: "1y".into(),
                 zodiac: "♌ Leo".into(),
+                rising: String::new(),
                 birthday: "birthday today".into(),
                 today: true,
             },
@@ -332,6 +347,7 @@ mod tests {
         );
         assert_eq!(col(lines[0], "birthday"), col(lines[2], "🎂"));
         assert_eq!(col(lines[0], "zodiac"), col(lines[1], "♓"));
+        assert_eq!(col(lines[0], "rising"), col(lines[1], "♌"));
         assert_eq!(display_width("♓ Pisces"), 9);
         assert_eq!(display_width("🎂"), 2);
         assert_eq!(display_width("Ayşe"), 4);
